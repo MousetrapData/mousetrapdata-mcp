@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.MousetrapData/mousetrapdata-mcp",
+  "description": "Keyless 128 MB MCP tools for ATS jobs, eBay comps, B2B domain leads & sports/PM odds.",
+  "version": "1.0.0",
+  "websiteUrl": "https://mousetrapdata.com/",
+  "repository": {
+    "url": "https://github.com/MousetrapData/mousetrapdata-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=mousetrapdata/multi-ats-career-site-job-scraper,mousetrapdata/ebay-listings-sold-comps,mousetrapdata/website-email-contact-tech-stack-scraper,mousetrapdata/sportsbook-odds-player-props-prediction-markets"
+    }
+  ],
+  "title": "MousetrapData Web & Market Intelligence MCP"
+}

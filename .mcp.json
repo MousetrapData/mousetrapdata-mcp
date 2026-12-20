@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "mousetrapdata": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?tools=mousetrapdata/multi-ats-career-site-job-scraper,mousetrapdata/ebay-listings-sold-comps,mousetrapdata/website-email-contact-tech-stack-scraper,mousetrapdata/sportsbook-odds-player-props-prediction-markets",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}

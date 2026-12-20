@@ -1,0 +1,4 @@
+# OpenAI Codex CLI (~/.codex/config.toml) — MousetrapData 4-Engine Remote MCP Server
+[mcp_servers.mousetrapdata]
+url = "https://mcp.apify.com/?tools=mousetrapdata/multi-ats-career-site-job-scraper,mousetrapdata/ebay-listings-sold-comps,mousetrapdata/website-email-contact-tech-stack-scraper,mousetrapdata/sportsbook-odds-player-props-prediction-markets"
+bearer_token_env_var = "APIFY_API_TOKEN"
