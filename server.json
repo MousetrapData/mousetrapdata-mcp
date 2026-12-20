@@ -1,8 +1,8 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MousetrapData/mousetrapdata-mcp",
   "description": "Keyless 128 MB MCP tools for ATS jobs, eBay comps, B2B domain leads & sports/PM odds.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://mousetrapdata.com/",
   "repository": {
     "url": "https://github.com/MousetrapData/mousetrapdata-mcp",
