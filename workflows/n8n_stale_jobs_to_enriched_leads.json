@@ -1,0 +1,71 @@
+{
+  "name": "MousetrapData \u2014 Daily 45-180d Stuck ATS Jobs to MX-Verified Enriched B2B Leads",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Daily Morning Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/mousetrapdata~website-email-contact-tech-stack-scraper/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"mode\": \"hiring_intent_leads\", \"titleKeywords\": \"Engineer, Security, Data\", \"staleMinDays\": 45, \"maxDaysOpen\": 180, \"minOpenJobs\": 2, \"onlyWithContacts\": true, \"requireValidMx\": true, \"outputFormat\": \"compact_mcp\", \"maxItems\": 25}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2",
+      "name": "MousetrapData Hiring-Intent Leads API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Morning Trigger": {
+      "main": [
+        [
+          {
+            "node": "MousetrapData Hiring-Intent Leads API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
