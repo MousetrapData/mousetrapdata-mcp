@@ -1,0 +1,395 @@
+{
+  "name": "Track New Direct Employer ATS Job Postings and Salary Benchmarks with Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## How it works\nThis daily workflow monitors newly opened direct-from-employer job postings across `30,200+` verified career portals on `24` ATS platforms (`Workday`, `Oracle Cloud`, `SmartRecruiters`, `Greenhouse`, `Ashby`, `Lever`, `Personio`, `Rippling`, and 16 more) with zero career-site URLs required, benchmarks annualized pay bands, and suppresses previously seen roles.\n\n1. **Daily Job Watch Schedule** triggers **Set Role, ATS & Salary Filters**, where you configure target role keywords, workplace mode (`remote`, `hybrid`, `onsite`, or `all`), maximum posting age (`7` days), minimum annualized salary, and your target compensation threshold.\n2. **Run MousetrapData Multi-ATS Jobs Actor** (`mousetrapdata~multi-ats-career-site-job-scraper`) queries normalized employer postings with hourly and monthly pay converted to annualized figures.\n3. **Benchmark Salaries & Deduplicate Seen Roles** filters out `job_uid` postings delivered on prior runs (tracking a rolling 1,000-job history) and computes live `p25`, `median`, and `p75` annualized salary benchmarks across the batch.\n4. **Split Priority Target-Band Roles** routes roles meeting your target compensation into **Format Priority Job & Salary Alert** and logs remaining roles in **Log Market Comp Benchmark Feed**.\n\n## Setup\n1. Install `@apify/n8n-nodes-apify` (pre-installed on n8n Cloud; **Settings -> Community Nodes** on self-hosted).\n2. Connect your Apify API credential on **Run MousetrapData Multi-ATS Jobs Actor** (Apify's free `$5/month` starter credit covers ~2,080 job records/month).\n3. Edit `roleQuery` and `targetAnnualCompUsd` in **Set Role, ATS & Salary Filters** and test the workflow.\n\n## Customization\n- Connect Slack, Telegram, Gmail, Notion, or Google Sheets after **Format Priority Job & Salary Alert**.\n- Set `atsPlatformsCsv` to empty to scan all 24 ATS platforms or list specific systems.",
+        "height": 580,
+        "width": 470,
+        "color": 3
+      },
+      "id": "18d980b9-52cc-5b30-8da7-28ed59b20b8a",
+      "name": "Workflow Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Daily Schedule & Zero-URL Search Rules\nDefines role keywords, workplace filter, posting age window, and target salary band in one node without maintaining career-board URLs.",
+        "height": 150,
+        "width": 430,
+        "color": 7
+      },
+      "id": "08c91616-7671-5fb7-8b15-e5e25d8700a0",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Multi-ATS Extraction, Rolling Dedupe & Pay Percentiles\nPulls salaried postings from 24 ATS platforms, drops previously seen `job_uid` records, and computes batch `p25 / median / p75` annualized pay.",
+        "height": 150,
+        "width": 560,
+        "color": 7
+      },
+      "id": "1c3f7a3b-1ef3-5449-a5a6-69c95820802d",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Target Compensation Gate & Alert Formatting\nSeparates high-priority roles meeting your target annualized pay from general market compensation benchmark records.",
+        "height": 150,
+        "width": 520,
+        "color": 7
+      },
+      "id": "558e11a9-65cc-5a0f-8d55-7d1199f98398",
+      "name": "Section 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1150,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "ba72b54c-fc64-549d-8dfe-a51994af0a36",
+      "name": "Daily Job Watch Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j-query",
+              "name": "roleQuery",
+              "value": "machine learning engineer",
+              "type": "string"
+            },
+            {
+              "id": "j-platforms",
+              "name": "atsPlatformsCsv",
+              "value": "workday, greenhouse, ashby, lever, smartrecruiters",
+              "type": "string"
+            },
+            {
+              "id": "j-workplace",
+              "name": "workplaceType",
+              "value": "remote",
+              "type": "string"
+            },
+            {
+              "id": "j-days",
+              "name": "postedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "j-has-salary",
+              "name": "requireDisclosedSalary",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "j-min-sal",
+              "name": "minAnnualSalaryUsd",
+              "value": 140000,
+              "type": "number"
+            },
+            {
+              "id": "j-target-sal",
+              "name": "targetAnnualCompUsd",
+              "value": 185000,
+              "type": "number"
+            },
+            {
+              "id": "j-per-co",
+              "name": "maxJobsPerCompany",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "j-max-items",
+              "name": "maxItems",
+              "value": 40,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "84ab6cfb-72de-52dc-964b-ee2da368da1a",
+      "name": "Set Role, ATS & Salary Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "dwI08nsYahlYppc6k",
+          "mode": "list",
+          "cachedResultName": "Multi-ATS Career Site Jobs & Hiring Signals API (24 ATS) (MousetrapData/multi-ats-career-site-job-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/dwI08nsYahlYppc6k/input"
+        },
+        "customBody": "={{ JSON.stringify({\n  mode: 'search_jobs',\n  query: $json.roleQuery,\n  searchScope: 'focused',\n  platforms: $json.atsPlatformsCsv.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),\n  workplaceType: $json.workplaceType,\n  hasSalaryOnly: Boolean($json.requireDisclosedSalary),\n  minSalary: Number($json.minAnnualSalaryUsd),\n  maxDaysOpen: Number($json.postedWithinDays),\n  maxJobsPerCompany: Number($json.maxJobsPerCompany),\n  sortBy: 'newest',\n  outputFormat: 'standard',\n  maxItems: Number($json.maxItems)\n}) }}",
+        "memory": 128
+      },
+      "id": "d78e1bda-c3cc-5288-8a5b-cc9bfe66fcf3",
+      "name": "Run MousetrapData Multi-ATS Jobs Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set Role, ATS & Salary Filters').first().json;\nconst targetComp = Number(cfg.targetAnnualCompUsd || 185000);\nconst state = $getWorkflowStaticData('global');\nif (!Array.isArray(state.seenJobIds)) state.seenJobIds = [];\nconst seen = new Set(state.seenJobIds);\n\nconst rawRows = [];\nconst mids = [];\nfor (const item of $input.all()) {\n  const r = item.json || {};\n  const uid = String(r.job_uid || r.job_url || r.url || r.apply_url || '').trim();\n  if (!uid || seen.has(uid)) continue;\n  seen.add(uid);\n  state.seenJobIds.push(uid);\n  const sMin = Number(r.salary_annual_min ?? 0);\n  const sMax = Number(r.salary_annual_max ?? sMin);\n  const mid = sMin > 0 && sMax > 0 ? Math.round((sMin + sMax) / 2) : Math.round(sMax || sMin || 0);\n  if (mid > 0) mids.push(mid);\n  rawRows.push({ r, uid, mid });\n}\nif (state.seenJobIds.length > 1000) {\n  state.seenJobIds = state.seenJobIds.slice(-1000);\n}\n\nmids.sort((a, b) => a - b);\nconst pct = (arr, q) => {\n  if (!arr.length) return 0;\n  const pos = (arr.length - 1) * q;\n  const lo = Math.floor(pos);\n  const hi = Math.ceil(pos);\n  return Math.round(lo === hi ? arr[lo] : arr[lo] * (1 - (pos - lo)) + arr[hi] * (pos - lo));\n};\nconst p25 = pct(mids, 0.25);\nconst med = pct(mids, 0.5);\nconst p75 = pct(mids, 0.75);\n\nreturn rawRows.map(({ r, uid, mid }) => ({\n  json: {\n    job_uid: uid,\n    company_name: r.company_name || r.company_slug || 'Unknown',\n    title: r.title || '',\n    seniority_level: r.seniority_level || 'mid',\n    ats_platform: r.ats_platform || '',\n    location: r.location_summary || r.location || 'Unspecified',\n    workplace_type: r.workplace_type || (r.is_remote ? 'remote' : 'unspecified'),\n    salary_display: r.salary_display || (mid ? `$${mid.toLocaleString()}/yr` : 'Undisclosed'),\n    annualized_midpoint_usd: mid,\n    batch_p25_salary_usd: p25,\n    batch_median_salary_usd: med,\n    batch_p75_salary_usd: p75,\n    days_open: r.days_open ?? 0,\n    meets_target_comp: mid >= targetComp,\n    job_url: r.job_url || r.url || r.apply_url || ''\n  }\n}));"
+      },
+      "id": "b14ee9a7-0dee-5cee-9055-f7cadf7d3704",
+      "name": "Benchmark Salaries & Deduplicate Seen Roles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-meets-target-comp",
+              "leftValue": "={{ $json.meets_target_comp }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c598c81-a0b2-5700-8bd6-8d856810073f",
+      "name": "Split Priority Target-Band Roles",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p-headline",
+              "name": "job_alert_headline",
+              "value": "={{ '[' + $json.ats_platform.toUpperCase() + '] ' + $json.company_name + ' — ' + $json.title + ' (' + $json.salary_display + ' | Batch Median: $' + $json.batch_median_salary_usd + ')' }}",
+              "type": "string"
+            },
+            {
+              "id": "p-company",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "p-title",
+              "name": "role_title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "p-mid",
+              "name": "annualized_midpoint_usd",
+              "value": "={{ $json.annualized_midpoint_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "p-url",
+              "name": "direct_apply_url",
+              "value": "={{ $json.job_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26dbbc9f-2557-5c3a-b3b4-23d65e832a08",
+      "name": "Format Priority Job & Salary Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m-company",
+              "name": "company_name",
+              "value": "={{ $json.company_name }}",
+              "type": "string"
+            },
+            {
+              "id": "m-title",
+              "name": "role_title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "m-mid",
+              "name": "annualized_midpoint_usd",
+              "value": "={{ $json.annualized_midpoint_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "m-band",
+              "name": "market_iqr_band_usd",
+              "value": "={{ '$' + $json.batch_p25_salary_usd + ' - $' + $json.batch_p75_salary_usd }}",
+              "type": "string"
+            },
+            {
+              "id": "m-url",
+              "name": "direct_apply_url",
+              "value": "={{ $json.job_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "375f156d-dbfe-5df0-aefd-e2821cc9fcd3",
+      "name": "Log Market Comp Benchmark Feed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        410
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Job Watch Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Role, ATS & Salary Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Role, ATS & Salary Filters": {
+      "main": [
+        [
+          {
+            "node": "Run MousetrapData Multi-ATS Jobs Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run MousetrapData Multi-ATS Jobs Actor": {
+      "main": [
+        [
+          {
+            "node": "Benchmark Salaries & Deduplicate Seen Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Benchmark Salaries & Deduplicate Seen Roles": {
+      "main": [
+        [
+          {
+            "node": "Split Priority Target-Band Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Priority Target-Band Roles": {
+      "main": [
+        [
+          {
+            "node": "Format Priority Job & Salary Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Market Comp Benchmark Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

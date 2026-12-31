@@ -1,0 +1,307 @@
+{
+  "name": "Detect Hotel OTA Rate-Parity Undercuts and Enrich Direct Hotel Contacts with Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## How it works\nThis two-Actor workflow audits Official Direct hotel rates against 30+ online travel agencies (`Booking.com`, `Expedia`, `Hotels.com`, `Agoda`, `Priceline`, `Vio.com`, `Super.com`, and `KAYAK`) and automatically enriches undercut properties with verified corporate contacts and website tech stacks.\n\n1. **Daily Rate-Parity Schedule** and **Set Destination & Undercut Rules** define your target hotel market, maximum properties to audit, and minimum OTA undercut percentage.\n2. **Run MousetrapData Google Hotels Parity Actor** (`mousetrapdata~google-hotels-ota-rate-parity-scraper`) compares Official Direct all-in nightly prices against 30+ OTAs, separating mandatory resort fees (`hidden_fee_pct`).\n3. **Filter Undercut Properties With Direct Domains** keeps properties where an OTA undercuts the hotel's own website and **Deduplicate Official Hotel Domains** prepares a clean domain batch.\n4. **Run MousetrapData Website Contact & Tech Enricher** (`mousetrapdata~website-email-contact-tech-stack-scraper`) extracts verified emails, E.164 phones, DNS `MX/SPF/DMARC` grades, and booking-engine tech tags, which **Merge Parity Loss With Hotel Contacts** combines into a ready-to-route hospitality lead record.\n\n## Setup\n1. Install `@apify/n8n-nodes-apify` (pre-installed on n8n Cloud; **Settings -> Community Nodes** on self-hosted).\n2. Select your Apify API credential on both Apify nodes (covered by Apify's free `$5/month` credit).\n3. Set your target city in **Set Destination & Undercut Rules** and click **Test workflow**.\n\n## Customization\n- Route **Merge Parity Loss With Hotel Contacts** into HubSpot, Pipedrive, Slack, or Google Sheets.\n- Raise `minUndercutPct` (for example to `5`) to alert only on severe OTA margin leaks.",
+        "height": 580,
+        "width": 470,
+        "color": 3
+      },
+      "id": "c605f67d-19c2-5be4-8b6c-61a29ea477fb",
+      "name": "Workflow Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Market & Parity Audit Config\nSets the destination market, property cap, and minimum OTA undercut percentage before running the 30+ OTA rate audit.",
+        "height": 150,
+        "width": 580,
+        "color": 7
+      },
+      "id": "21d3359f-8d1c-5266-afa5-3b4da8ce82c6",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. OTA Undercut Gate & Domain Batching\nFilters hotels suffering an active OTA undercut on their direct rate and deduplicates verified `official_domain` values.",
+        "height": 150,
+        "width": 460,
+        "color": 7
+      },
+      "id": "0ea6d454-9158-5cbd-b6bb-c22bdbebe8eb",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Direct Hotel Contact & Tech Enrichment\nCrawls each undercut hotel's official domain for verified emails, phone numbers, MX grades, and booking tech, then joins parity metrics.",
+        "height": 150,
+        "width": 500,
+        "color": 7
+      },
+      "id": "41e094b0-2f82-574f-9661-0c7da712617c",
+      "name": "Section 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "e832da1e-170d-5415-b00a-c81656505bd9",
+      "name": "Daily Rate-Parity Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h-query",
+              "name": "destinationQuery",
+              "value": "hotels in Boston MA",
+              "type": "string"
+            },
+            {
+              "id": "h-max-props",
+              "name": "maxProperties",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "h-min-undercut",
+              "name": "minUndercutPct",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a4b02df9-a4a7-5e69-a075-bb81a9a8e88f",
+      "name": "Set Destination & Undercut Rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "hlaWYW0bJ3zmGtBqJ",
+          "mode": "list",
+          "cachedResultName": "Google Hotels Scraper & API — Prices, OTA Rates & Rate Parity (MousetrapData/google-hotels-ota-rate-parity-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/hlaWYW0bJ3zmGtBqJ/input"
+        },
+        "customBody": "={{ JSON.stringify({\n  mode: 'rate_parity_audit',\n  query: $json.destinationQuery,\n  maxProperties: $json.maxProperties,\n  onlyParityViolations: true,\n  outputFormat: 'standard',\n  maxItems: $json.maxProperties\n}) }}",
+        "memory": 128
+      },
+      "id": "e804abce-18c4-5c09-9574-6658e68e0259",
+      "name": "Run MousetrapData Google Hotels Parity Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-viol",
+              "leftValue": "={{ Boolean($json.is_parity_violation) && Boolean($json.official_domain) && Number($json.undercut_pct || 0) >= Number($('Set Destination & Undercut Rules').first().json.minUndercutPct || 1) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9b699c07-7c2c-534c-ac20-8db580d7ff8e",
+      "name": "Filter Undercut Properties With Direct Domains",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst domains = [];\nconst parityByDomain = {};\nfor (const item of $input.all()) {\n  const r = item.json || {};\n  const dom = String(r.official_domain || '').trim().toLowerCase();\n  if (!dom || seen.has(dom)) continue;\n  seen.add(dom);\n  domains.push(dom);\n  parityByDomain[dom] = {\n    hotel_name: r.hotel_name,\n    checkin_date: r.checkin_date,\n    official_all_in_nightly: r.official_all_in_nightly,\n    lowest_ota_provider: r.lowest_ota_provider,\n    lowest_ota_all_in_nightly: r.lowest_ota_all_in_nightly,\n    undercut_nightly_usd: r.undercut_nightly_usd,\n    undercut_pct: r.undercut_pct,\n    hidden_fee_pct: r.hidden_fee_pct,\n    ota_offers_count: r.ota_offers_count\n  };\n}\nif (!domains.length) return [];\nreturn [{ json: { domains, parityByDomain } }];"
+      },
+      "id": "b2947f1a-bc96-522b-8fbb-217e05a12836",
+      "name": "Deduplicate Official Hotel Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "nnNfhbWM52GYUJ1yj",
+          "mode": "list",
+          "cachedResultName": "Website Email Extractor, Contact Details & Tech Stack API (MousetrapData/website-email-contact-tech-stack-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/nnNfhbWM52GYUJ1yj/input"
+        },
+        "customBody": "={{ JSON.stringify({\n  mode: 'enrich_domains',\n  domains: $json.domains,\n  maxPagesPerDomain: 4,\n  outputFormat: 'standard',\n  maxItems: 25\n}) }}",
+        "memory": 128
+      },
+      "id": "89646f35-f063-5f54-bf13-6787cb427aa5",
+      "name": "Run MousetrapData Website Contact & Tech Enricher",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const parityMap = $('Deduplicate Official Hotel Domains').first().json.parityByDomain || {};\nconst out = [];\nfor (const item of $input.all()) {\n  const c = item.json || {};\n  const dom = String(c.domain || '').trim().toLowerCase();\n  const p = parityMap[dom] || {};\n  out.push({\n    json: {\n      hotel_name: p.hotel_name || dom,\n      official_domain: dom,\n      checkin_date: p.checkin_date || null,\n      official_direct_nightly_usd: p.official_all_in_nightly ?? null,\n      undercutting_ota: p.lowest_ota_provider || null,\n      ota_all_in_nightly_usd: p.lowest_ota_all_in_nightly ?? null,\n      undercut_nightly_usd: p.undercut_nightly_usd ?? null,\n      undercut_pct: p.undercut_pct ?? null,\n      hidden_fee_pct: p.hidden_fee_pct ?? null,\n      best_email: c.best_email || null,\n      best_phone: c.best_phone || null,\n      mail_provider: c.mail_provider || null,\n      mail_security_grade: c.mail_security_grade || null,\n      technologies_detected: c.technologies_flat || c.technologies || []\n    }\n  });\n}\nreturn out;"
+      },
+      "id": "674ae284-ccf0-537a-9abd-1767913383fd",
+      "name": "Merge Parity Loss With Hotel Contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        260
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Rate-Parity Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Destination & Undercut Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Destination & Undercut Rules": {
+      "main": [
+        [
+          {
+            "node": "Run MousetrapData Google Hotels Parity Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run MousetrapData Google Hotels Parity Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter Undercut Properties With Direct Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Undercut Properties With Direct Domains": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Official Hotel Domains",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Deduplicate Official Hotel Domains": {
+      "main": [
+        [
+          {
+            "node": "Run MousetrapData Website Contact & Tech Enricher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run MousetrapData Website Contact & Tech Enricher": {
+      "main": [
+        [
+          {
+            "node": "Merge Parity Loss With Hotel Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

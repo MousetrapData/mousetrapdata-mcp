@@ -1,0 +1,365 @@
+{
+  "name": "Scan eBay Barcode Sold Comps, 90-Day Sell-Through, and Resale Arbitrage Margins with Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## How it works\nThis scheduled workflow values batches of `UPC`, `EAN`, `ISBN`, or `MPN` product codes against confirmed US eBay sold listings using the `MousetrapData` **eBay Sold Listings, Active Comps & Sell-Through** Apify Actor (`mousetrapdata~ebay-listings-sold-comps`).\n\n1. **Daily Arbitrage Schedule** triggers the scanner and **Set Barcode Batch & Margin Rules** defines your product identifiers, target `EBAY_US` marketplace, minimum 90-day sell-through velocity, and dealer buy-cost ratio.\n2. **Run MousetrapData eBay Sold Comps Actor** fetches confirmed clearing prices (`exactPricesOnly: true`, `excludeOutliers: true`, `includeSellThrough: true`), separating crossed-out Best-Offer ceilings from realized sales.\n3. **Aggregate SKU Clearing Medians & Buy Targets** groups sold comps per barcode to calculate exact landed median (`item + shipping`), p25/p75 interquartile range, net payout after 13.25% eBay fees, and target max-buy price.\n4. **Filter High-Velocity Buy Candidates** routes liquid SKUs into **Format Ready-to-Buy Arbitrage Digest** and sends slower inventory to **Log Watchlist SKUs**.\n\n## Setup\n1. Install the verified `@apify/n8n-nodes-apify` node in n8n (built in on n8n Cloud; **Settings -> Community Nodes** on self-hosted).\n2. Connect your Apify API credential on **Run MousetrapData eBay Sold Comps Actor** (eligible for Apify's free `$5/month` credit).\n3. Edit your barcode list in **Set Barcode Batch & Margin Rules** and test the workflow.\n\n## Customization\n- Connect Slack, Telegram, Google Sheets, or Airtable after **Format Ready-to-Buy Arbitrage Digest**.\n- Adjust `dealerMaxBuyRatio` (default `0.70`) or `ebayFeeRate` (default `0.1325`) for your category.",
+        "height": 560,
+        "width": 470,
+        "color": 3
+      },
+      "id": "38bdf312-f533-5143-b288-deaebb076d46",
+      "name": "Workflow Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Schedule & Barcode Parameters\nRuns daily and centralizes your `UPC / EAN / ISBN / MPN` list, marketplace, and minimum sell-through threshold in one editable node.",
+        "height": 150,
+        "width": 430,
+        "color": 7
+      },
+      "id": "99c732c2-0377-5bc3-849a-b7486f972570",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Confirmed eBay Sold Comps Extraction\nPulls exact realized US eBay sales (`item + shipping`), trims lot/box outliers, and includes live 90-day sell-through velocity.",
+        "height": 150,
+        "width": 360,
+        "color": 7
+      },
+      "id": "8a10830b-5aa2-5f7a-b12a-b4d24a5ba95d",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Dealer Margin Math & Velocity Gate\nComputes per-SKU clearing medians, net payout after 13.25% fees, and max-buy ceilings, then splits fast movers from watchlist SKUs.",
+        "height": 150,
+        "width": 660,
+        "color": 7
+      },
+      "id": "6b1dc85b-3ec9-51cf-80be-f36a565c3ceb",
+      "name": "Section 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "01cf98f1-de2e-59c5-94b3-250c9bfa4cb2",
+      "name": "Daily Arbitrage Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-identifiers",
+              "name": "identifiersCsv",
+              "value": "027242923799, 045496883775",
+              "type": "string"
+            },
+            {
+              "id": "assign-marketplace",
+              "name": "marketplace",
+              "value": "EBAY_US",
+              "type": "string"
+            },
+            {
+              "id": "assign-max-per-query",
+              "name": "maxItemsPerQuery",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "assign-min-comps",
+              "name": "minExactComps",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "assign-min-st",
+              "name": "minSellThroughPct",
+              "value": 35,
+              "type": "number"
+            },
+            {
+              "id": "assign-fee-rate",
+              "name": "ebayFeeRate",
+              "value": 0.1325,
+              "type": "number"
+            },
+            {
+              "id": "assign-buy-ratio",
+              "name": "dealerMaxBuyRatio",
+              "value": 0.7,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9fc1656a-4d17-5187-bebd-cbe8dd447f0c",
+      "name": "Set Barcode Batch & Margin Rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "f34A8ZBPW3DmfLXfh",
+          "mode": "list",
+          "cachedResultName": "eBay Sold Listings, Active Comps & Sell-Through API (13 Sites) (MousetrapData/ebay-listings-sold-comps)",
+          "cachedResultUrl": "https://console.apify.com/actors/f34A8ZBPW3DmfLXfh/input"
+        },
+        "customBody": "={{ JSON.stringify({\n  mode: 'batch_identifiers',\n  identifiers: $json.identifiersCsv.split(',').map(s => s.trim()).filter(Boolean),\n  marketplace: $json.marketplace,\n  exactPricesOnly: true,\n  excludeOutliers: true,\n  includeSellThrough: true,\n  outputFormat: 'standard',\n  maxItemsPerQuery: $json.maxItemsPerQuery,\n  maxItems: 250\n}) }}",
+        "memory": 128
+      },
+      "id": "dad397fb-dbb6-5e71-88c6-1a73c244c1af",
+      "name": "Run MousetrapData eBay Sold Comps Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        620,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rules = $('Set Barcode Batch & Margin Rules').first().json;\nconst feeRate = Number(rules.ebayFeeRate ?? 0.1325);\nconst buyRatio = Number(rules.dealerMaxBuyRatio ?? 0.70);\nconst bySku = new Map();\n\nfor (const item of $input.all()) {\n  const r = item.json || {};\n  const sku = String(r.identifier_queried || r.upc_isbn || 'UNKNOWN').trim();\n  const landed = Number(r.total_landed_price ?? r.totalPrice);\n  if (!Number.isFinite(landed) || landed <= 0) continue;\n  if (!bySku.has(sku)) {\n    bySku.set(sku, {\n      identifier: sku,\n      sampleTitle: r.title || '',\n      currency: r.currency || 'USD',\n      sellThrough90dPct: r.query_sell_through_pct ?? null,\n      prices: [],\n      sampleUrl: r.item_url || ''\n    });\n  }\n  bySku.get(sku).prices.push(landed);\n}\n\nconst pct = (arr, q) => {\n  if (!arr.length) return 0;\n  const pos = (arr.length - 1) * q;\n  const lo = Math.floor(pos);\n  const hi = Math.ceil(pos);\n  return lo === hi ? arr[lo] : arr[lo] * (1 - (pos - lo)) + arr[hi] * (pos - lo);\n};\n\nconst results = [];\nfor (const g of bySku.values()) {\n  g.prices.sort((a, b) => a - b);\n  const med = Number(pct(g.prices, 0.5).toFixed(2));\n  const p25 = Number(pct(g.prices, 0.25).toFixed(2));\n  const p75 = Number(pct(g.prices, 0.75).toFixed(2));\n  const netAfterFees = Number((med * (1 - feeRate)).toFixed(2));\n  const dealerMaxBuy = Number((netAfterFees * buyRatio).toFixed(2));\n  const stVal = g.sellThrough90dPct !== null ? Number(g.sellThrough90dPct) : 50;\n  results.push({\n    json: {\n      identifier: g.identifier,\n      sample_title: g.sampleTitle,\n      exact_comps_count: g.prices.length,\n      clean_median_landed_usd: med,\n      p25_landed_usd: p25,\n      p75_landed_usd: p75,\n      sell_through_90d_pct: g.sellThrough90dPct,\n      net_after_ebay_fees_usd: netAfterFees,\n      dealer_max_buy_target_usd: dealerMaxBuy,\n      est_gross_spread_at_max_buy_usd: Number((netAfterFees - dealerMaxBuy).toFixed(2)),\n      meets_velocity_gate: g.prices.length >= Number(rules.minExactComps || 3) && stVal >= Number(rules.minSellThroughPct || 35),\n      sample_comp_url: g.sampleUrl\n    }\n  });\n}\nreturn results;"
+      },
+      "id": "f452b77d-fb87-5d5b-aedc-d0386484c9ee",
+      "name": "Aggregate SKU Clearing Medians & Buy Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-velocity-ok",
+              "leftValue": "={{ $json.meets_velocity_gate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8e9efb61-c928-55ba-8a48-a0bc25db3502",
+      "name": "Filter High-Velocity Buy Candidates",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "digest-sku",
+              "name": "sku_barcode",
+              "value": "={{ $json.identifier }}",
+              "type": "string"
+            },
+            {
+              "id": "digest-headline",
+              "name": "deal_alert_summary",
+              "value": "={{ $json.sample_title + ' | Median Sold: $' + $json.clean_median_landed_usd + ' | Max Buy: $' + $json.dealer_max_buy_target_usd + ' | 90d ST: ' + ($json.sell_through_90d_pct ?? 'N/A') + '%' }}",
+              "type": "string"
+            },
+            {
+              "id": "digest-max-buy",
+              "name": "max_buy_usd",
+              "value": "={{ $json.dealer_max_buy_target_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "digest-net",
+              "name": "net_payout_after_fees_usd",
+              "value": "={{ $json.net_after_ebay_fees_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "digest-url",
+              "name": "sample_ebay_comp_url",
+              "value": "={{ $json.sample_comp_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a973985a-5707-5e71-9bc9-da5ad22cf38d",
+      "name": "Format Ready-to-Buy Arbitrage Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1450,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "watch-sku",
+              "name": "watchlist_barcode",
+              "value": "={{ $json.identifier }}",
+              "type": "string"
+            },
+            {
+              "id": "watch-reason",
+              "name": "hold_reason",
+              "value": "={{ 'Below velocity or sample threshold (comps=' + $json.exact_comps_count + ', 90d ST=' + ($json.sell_through_90d_pct ?? 'N/A') + '%)' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "831458ad-5885-54b0-8aa0-6e13f8e04466",
+      "name": "Log Watchlist SKUs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1450,
+        410
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Arbitrage Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Barcode Batch & Margin Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Barcode Batch & Margin Rules": {
+      "main": [
+        [
+          {
+            "node": "Run MousetrapData eBay Sold Comps Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run MousetrapData eBay Sold Comps Actor": {
+      "main": [
+        [
+          {
+            "node": "Aggregate SKU Clearing Medians & Buy Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate SKU Clearing Medians & Buy Targets": {
+      "main": [
+        [
+          {
+            "node": "Filter High-Velocity Buy Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High-Velocity Buy Candidates": {
+      "main": [
+        [
+          {
+            "node": "Format Ready-to-Buy Arbitrage Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Watchlist SKUs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

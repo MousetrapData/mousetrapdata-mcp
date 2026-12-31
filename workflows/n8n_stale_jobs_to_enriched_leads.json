@@ -1,0 +1,266 @@
+{
+  "name": "Convert 45-180d Stuck Employer ATS Job Postings Into MX-Verified B2B Leads with Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## How it works\nThis daily workflow finds employers with technical or operational job requisitions stuck open `45–180` days across `30,200+` direct career portals (requiring zero input URLs) and enriches their corporate domains with verified contact emails, E.164 phone numbers, DNS `MX/SPF/DMARC` mail-security grades, and `230` tech-stack tags.\n\n1. **Daily Morning Schedule** triggers **Set Hiring-Signal & ICP Filters**, where you choose target role keywords, minimum days open (`45–180`), and target ATS platforms (`greenhouse`, `ashby`, `lever`, `workday`, and more).\n2. **Run MousetrapData Hiring-Intent Leads Actor** (`mousetrapdata~website-email-contact-tech-stack-scraper`) discovers matching employers and enriches one deduplicated record per corporate domain.\n3. **Require Deliverable Email & Valid MX** filters out domains lacking a verified email or active mail exchanger.\n4. **Deduplicate Previously Seen Domains** tracks the last 500 delivered domains in workflow static data so downstream CRMs, Slack channels, or outbound sequences receive only net-new accounts.\n\n## Setup\n1. Install `@apify/n8n-nodes-apify` (built in on n8n Cloud; **Settings -> Community Nodes** on self-hosted).\n2. Connect your Apify API credential on **Run MousetrapData Hiring-Intent Leads Actor** (free `$5/month` starter credit covers ~3,875 domains/month).\n3. Customize `titleKeywords` in **Set Hiring-Signal & ICP Filters** and run a test execution.\n\n## Customization\n- Append HubSpot, Clay, Apollo, Instantly, Slack, or Google Sheets after **Deduplicate Previously Seen Domains**.\n- Filter on `technologies_flat` in an extra `If` node to target specific SaaS stacks.",
+        "height": 560,
+        "width": 470,
+        "color": 3
+      },
+      "id": "ea1f0cc3-760c-5c79-9894-bafe2da8ef2d",
+      "name": "Workflow Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Daily Trigger & Hiring-Signal ICP\nDefines target job-title keywords, stuck-requisition age window (`45–180` days), and minimum open roles with zero input URLs.",
+        "height": 150,
+        "width": 430,
+        "color": 7
+      },
+      "id": "1b871561-8c32-5c7c-8480-31e041c6b30a",
+      "name": "Section 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Zero-URL ATS Discovery & Domain Enrichment\nQueries `mousetrapdata~website-email-contact-tech-stack-scraper` (`hiring_intent_leads`) for emails, phones, DNS MX grades, and tech stacks.",
+        "height": 150,
+        "width": 370,
+        "color": 7
+      },
+      "id": "f9417e71-3d72-5517-b0aa-a6c1ebac4db7",
+      "name": "Section 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Mail-Security Gate & Rolling Deduplication\nKeeps deliverable MX-verified domains and suppresses repeat accounts across daily runs using workflow static state.",
+        "height": 150,
+        "width": 520,
+        "color": 7
+      },
+      "id": "bda63db2-1ea8-5b02-b329-cce8c283e0e3",
+      "name": "Section 3 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        950,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "0279d39d-08ac-526a-802e-16b7579b3505",
+      "name": "Daily Morning Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "l-keywords",
+              "name": "titleKeywords",
+              "value": "Engineer, Security, Data, Platform",
+              "type": "string"
+            },
+            {
+              "id": "l-min-days",
+              "name": "staleMinDays",
+              "value": 45,
+              "type": "number"
+            },
+            {
+              "id": "l-max-days",
+              "name": "maxDaysOpen",
+              "value": 180,
+              "type": "number"
+            },
+            {
+              "id": "l-min-jobs",
+              "name": "minOpenJobs",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "l-platforms",
+              "name": "atsPlatformsCsv",
+              "value": "greenhouse, ashby, lever",
+              "type": "string"
+            },
+            {
+              "id": "l-max-items",
+              "name": "maxItems",
+              "value": 25,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d6acba73-b7bb-5aa4-8bb3-136efe37d9e8",
+      "name": "Set Hiring-Signal & ICP Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "nnNfhbWM52GYUJ1yj",
+          "mode": "list",
+          "cachedResultName": "Website Email Extractor, Contact Details & Tech Stack API (MousetrapData/website-email-contact-tech-stack-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/nnNfhbWM52GYUJ1yj/input"
+        },
+        "customBody": "={{ JSON.stringify({\n  mode: 'hiring_intent_leads',\n  titleKeywords: $json.titleKeywords,\n  staleMinDays: $json.staleMinDays,\n  maxDaysOpen: $json.maxDaysOpen,\n  minOpenJobs: $json.minOpenJobs,\n  atsPlatforms: $json.atsPlatformsCsv.split(',').map(s => s.trim()).filter(Boolean),\n  onlyWithContacts: true,\n  requireValidMx: true,\n  outputFormat: 'standard',\n  maxItems: $json.maxItems\n}) }}",
+        "memory": 128
+      },
+      "id": "3c970abd-8957-53e6-9ca6-afbfaf634b0e",
+      "name": "Run MousetrapData Hiring-Intent Leads Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        620,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-email-mx",
+              "leftValue": "={{ Boolean($json.best_email) && $json.has_valid_mx !== false }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c994501b-7ca4-51b9-8010-db26cce22666",
+      "name": "Require Deliverable Email & Valid MX",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const state = $getWorkflowStaticData('global');\nif (!Array.isArray(state.seenDomains)) state.seenDomains = [];\nconst seenSet = new Set(state.seenDomains);\nconst freshLeads = [];\n\nfor (const item of $input.all()) {\n  const r = item.json || {};\n  const dom = String(r.domain || '').trim().toLowerCase();\n  if (!dom || seenSet.has(dom)) continue;\n  seenSet.add(dom);\n  state.seenDomains.push(dom);\n  const sig = r.hiring_intent_signal || {};\n  freshLeads.push({\n    json: {\n      domain: dom,\n      best_email: r.best_email,\n      best_phone: r.best_phone || null,\n      key_people_display: r.key_people_display || null,\n      mail_provider: r.mail_provider || null,\n      mail_security_grade: r.mail_security_grade || null,\n      ats_platform: sig.ats_platform || r.ats_platform || null,\n      stuck_open_jobs: sig.matched_jobs_count ?? r.ats_open_jobs_count ?? null,\n      tech_count: r.tech_count ?? 0\n    }\n  });\n}\nif (state.seenDomains.length > 500) {\n  state.seenDomains = state.seenDomains.slice(-500);\n}\nreturn freshLeads;"
+      },
+      "id": "fb25b9c0-8644-51ad-95e4-572b7e45c19b",
+      "name": "Deduplicate Previously Seen Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        260
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Morning Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Hiring-Signal & ICP Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Hiring-Signal & ICP Filters": {
+      "main": [
+        [
+          {
+            "node": "Run MousetrapData Hiring-Intent Leads Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run MousetrapData Hiring-Intent Leads Actor": {
+      "main": [
+        [
+          {
+            "node": "Require Deliverable Email & Valid MX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Deliverable Email & Valid MX": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Previously Seen Domains",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
